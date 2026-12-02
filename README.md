@@ -131,4 +131,3 @@ Authorization rules live in `apps/api/src/auth/policies.ts` as small pure functi
 - Photo upload has only been tried against the local storage container, not Cloudflare R2.
 - Local storage is RustFS rather than MinIO, because MinIO no longer publishes public images. The API only speaks S3, so it works with R2 unchanged.
 - Hosting is not set up yet. The plan is Render for the API, Neon for PostgreSQL, Resend for email, Cloudflare R2 for photos, and Expo EAS for the Android build.
-- The name "SocialBee" is already used by a social media scheduling tool. Check the Play Store before publishing, and consider "SocialBee Campus".
