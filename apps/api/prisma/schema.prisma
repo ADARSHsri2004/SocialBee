@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  CLUB_LEAD
+  ADMIN
+}
+enum PostCategory {
+  GENERAL
+  ACADEMIC
+  CLUBS
+  PLACEMENTS
+  LOST_FOUND
+}
+enum EventStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum RequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  MISINFORMATION
+  OTHER
+}
+enum ReportStatus {
+  OPEN
+  HIDDEN
+  DISMISSED
+}
+enum NotificationKind {
+  LIKE
+  COMMENT
+  EVENT_REMINDER
+  ROLE_APPROVED
+  NOTICE
+}
+
+model User {
+  id              String    @id @default(uuid(7))
+  email           String    @unique
+  name            String
+  passwordHash    String
+  department      String
+  year            Int
+  role            Role      @default(STUDENT)
+  emailVerifiedAt DateTime?
+  suspendedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  ledClubs      ClubLead[]
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  rsvps         Rsvp[]
+  clubFollows   ClubFollow[]
+  following     UserFollow[]     @relation("follower")
+  followers     UserFollow[]     @relation("followed")
+  notifications Notification[]
+  reports       Report[]
+  roleRequests  RoleRequest[]
+  refreshTokens RefreshToken[]
+  auditEntries  AuditLog[]
+  events        Event[]          @relation("eventCreator")
+}
+
+model EmailOtp {
+  id         String   @id @default(uuid(7))
+  email      String
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7))
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model Club {
+  id        String       @id @default(uuid(7))
+  name      String       @unique
+  tagline   String
+  about     String
+  createdAt DateTime     @default(now())
+  leads     ClubLead[]
+  followers ClubFollow[]
+  posts     Post[]
+  events    Event[]
+}
+
+model ClubLead {
+  clubId String
+  userId String
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, userId])
+}
+
+model ClubFollow {
+  clubId String
+  userId String
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, userId])
+}
+
+model UserFollow {
+  followerId String
+  followedId String
+  follower   User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User   @relation("followed", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+}
+
+model Post {
+  id        String       @id @default(uuid(7))
+  authorId  String
+  author    User         @relation(fields: [authorId], references: [id])
+  clubId    String?
+  club      Club?        @relation(fields: [clubId], references: [id])
+  official  Boolean      @default(false)
+  category  PostCategory @default(GENERAL)
+  body      String
+  imageKey  String?
+  hiddenAt  DateTime?
+  createdAt DateTime     @default(now())
+
+  comments Comment[]
+  likes    Like[]
+  reports  Report[]
+
+  @@index([createdAt])
+  @@index([authorId])
+}
+
+model Comment {
+  id        String   @id @default(uuid(7))
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model Like {
+  postId String
+  userId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+}
+
+model Event {
+  id          String      @id @default(uuid(7))
+  clubId      String
+  club        Club        @relation(fields: [clubId], references: [id])
+  createdById String
+  createdBy   User        @relation("eventCreator", fields: [createdById], references: [id])
+  title       String
+  description String
+  venue       String
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int
+  status      EventStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  rsvps       Rsvp[]
+
+  @@index([startsAt])
+}
+
+model Rsvp {
+  eventId   String
+  userId    String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+}
+
+model Notification {
+  id         String           @id @default(uuid(7))
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       NotificationKind
+  text       String
+  targetPath String
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Report {
+  id         String       @id @default(uuid(7))
+  postId     String
+  post       Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id])
+  reason     ReportReason
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+
+  @@unique([postId, reporterId])
+}
+
+model RoleRequest {
+  id        String        @id @default(uuid(7))
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clubId    String
+  note      String
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid(7))
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

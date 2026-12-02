@@ -1,0 +1,15 @@
+# Flow 1: a student signs up with a college email and an OTP. Needs `docker compose up` and the API running.
+appId: host.exp.exponent
+---
+- launchApp: { clearState: false }
+- tapOn: 'Sign up with college email'
+- tapOn: 'Full name'
+- inputText: 'Maestro Student'
+- tapOn: 'College email'
+- inputText: 'maestro.${Date.now()}@iiitbh.ac.in'
+- tapOn: 'Password'
+- inputText: 'password123'
+- tapOn: 'Send code'
+- runScript: scripts/otp.js
+- inputText: ${output.otp}
+- assertVisible: 'SocialBee'

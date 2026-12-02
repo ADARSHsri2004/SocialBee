@@ -1,0 +1,14 @@
+# Flow 2: a student RSVPs to an event and adds it to their calendar. Needs the seeded data (`pnpm db:seed`).
+appId: host.exp.exponent
+---
+- launchApp
+- tapOn: 'I already have an account'
+- tapOn: 'Student'
+- tapOn: 'Log in'
+- tapOn: 'Events'
+- tapOn: 'Poster critique night'
+- tapOn: 'RSVP'
+- assertVisible: 'Add to calendar'
+- tapOn: 'Add to calendar'
+- tapOn: 'Allow'
+- assertVisible: 'Added to your calendar.'

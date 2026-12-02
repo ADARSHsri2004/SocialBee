@@ -1,0 +1,18 @@
+# Local dev services. API runs on the host (pnpm --filter @socialbee/api dev).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: socialbee, POSTGRES_PASSWORD: socialbee, POSTGRES_DB: socialbee }
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U socialbee'], interval: 3s, timeout: 3s, retries: 20 }
+  # S3-compatible object store. MinIO stopped publishing public images, so RustFS stands in; the API only speaks S3.
+  s3:
+    image: rustfs/rustfs
+    environment: { RUSTFS_ACCESS_KEY: socialbee, RUSTFS_SECRET_KEY: socialbee-secret, RUSTFS_ADDRESS: ':9000', RUSTFS_CONSOLE_ENABLE: 'true' }
+    ports: ['9000:9000', '9001:9001']
+    volumes: [s3data:/data]
+  mailpit:
+    image: axllent/mailpit
+    ports: ['1025:1025', '8025:8025']
+volumes: { pgdata: {}, s3data: {} }
